@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '0 0 * * 3'  # Every Wednesday at 12 AM UTC
   workflow_dispatch:
+    inputs:
+      force:
+        description: 'Release even if the Excel report has not changed'
+        type: boolean
+        default: false
 
 jobs:
   release:
@@ -69,6 +74,8 @@ jobs:
 
     - name: Check if remote Excel file is different
       id: check_excel
+      env:
+        FORCE: ${{ inputs.force }}
       run: |
         # Download the current remote file to a temp location
         curl -s -o /tmp/remote-all-weeks-global.xlsx https://www.netflix.com/tudum/top10/data/all-weeks-global.xlsx
@@ -78,7 +85,10 @@ jobs:
           local_hash=$(md5sum src/main/resources/reports/all-weeks-global.xlsx | cut -d' ' -f1)
           remote_hash=$(md5sum /tmp/remote-all-weeks-global.xlsx | cut -d' ' -f1)
 
-          if [ "$local_hash" != "$remote_hash" ]; then
+          if [ "$FORCE" = "true" ]; then
+            echo "excel_changed=true" >> $GITHUB_OUTPUT
+            echo "Release forced (local: $local_hash, remote: $remote_hash)"
+          elif [ "$local_hash" != "$remote_hash" ]; then
             echo "excel_changed=true" >> $GITHUB_OUTPUT
             echo "Excel report has changed (local: $local_hash, remote: $remote_hash)"
           else
@@ -146,10 +156,10 @@ jobs:
       if: steps.check_excel.outputs.excel_changed == 'true'
       run: |
         # Install sqlcmd
-        curl https://packages.microsoft.com/keys/microsoft.asc | sudo apt-key add -
-        curl https://packages.microsoft.com/config/ubuntu/$(lsb_release -rs)/prod.list | sudo tee /etc/apt/sources.list.d/msprod.list
+        curl -fsSL https://packages.microsoft.com/keys/microsoft-2025.asc | sudo gpg --dearmor --yes -o /usr/share/keyrings/microsoft-prod.gpg
+        curl -fsSL https://packages.microsoft.com/config/ubuntu/$(lsb_release -rs)/prod.list | sudo tee /etc/apt/sources.list.d/msprod.list
         sudo apt-get update
-        sudo apt-get install -y mssql-tools18 unixodbc-dev
+        sudo ACCEPT_EULA=Y apt-get install -y mssql-tools18 unixodbc-dev
         
         # Create database
         /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'Test123!' -C -Q "IF NOT EXISTS (SELECT * FROM sys.databases WHERE name = 'netflixdb') CREATE DATABASE [netflixdb];"
@@ -166,8 +176,9 @@ jobs:
       if: steps.check_excel.outputs.excel_changed == 'true'
       id: next_version
       run: |
-        # Get latest tag
-        latest_tag=$(git describe --tags --abbrev=0 2>/dev/null || echo "v1.0.0")
+        # Get the highest version tag (git describe is ambiguous when a commit has several tags)
+        latest_tag=$(git tag -l 'v*.*.*' --sort=-v:refname | head -n1)
+        latest_tag=${latest_tag:-v1.0.0}
         echo "Latest tag: $latest_tag"
         
         # Extract version numbers
