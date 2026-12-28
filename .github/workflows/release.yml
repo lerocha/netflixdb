@@ -111,15 +111,6 @@ jobs:
         echo "Excel report has not changed. Stopping workflow."
         exit 0
 
-    - name: Commit Excel report changes
-      if: steps.check_excel.outputs.excel_changed == 'true'
-      run: |
-        git config --local user.email "action@github.com"
-        git config --local user.name "GitHub Action"
-        git add src/main/resources/reports/all-weeks-global.xlsx
-        git commit -m "feat: updating movies and view summary based on the latest Netflix Global Top 10 weekly list" || exit 0
-        git push
-
     - name: Wait for databases to be ready
       if: steps.check_excel.outputs.excel_changed == 'true'
       run: |
@@ -171,6 +162,16 @@ jobs:
           echo "Running with profile: $p"
           java -jar -Dspring.profiles.active=$p build/libs/netflixdb-0.0.1-SNAPSHOT.jar
         done
+
+    # Commit only after every database was generated, so a failed run is retried by the next scheduled one.
+    - name: Commit Excel report changes
+      if: steps.check_excel.outputs.excel_changed == 'true'
+      run: |
+        git config --local user.email "action@github.com"
+        git config --local user.name "GitHub Action"
+        git add src/main/resources/reports/all-weeks-global.xlsx
+        git commit -m "feat: updating movies and view summary based on the latest Netflix Global Top 10 weekly list" || exit 0
+        git push
 
     - name: Get next version
       if: steps.check_excel.outputs.excel_changed == 'true'
