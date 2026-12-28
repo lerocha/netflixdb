@@ -10,7 +10,6 @@ import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.OneToMany
 import jakarta.persistence.Table
-import org.hibernate.annotations.Comment
 import org.hibernate.annotations.Nationalized
 import java.time.LocalDate
 
@@ -22,31 +21,29 @@ import java.time.LocalDate
     ],
 )
 class Season : AbstractEntity() {
-    @Column(nullable = true)
-    @Comment("The season number")
+    @Column(nullable = true, comment = "The season number")
     var seasonNumber: Int? = null
 
     @Nationalized
-    @Column(length = 255, nullable = false)
-    @Comment("The season title")
+    @Column(length = 255, nullable = false, comment = "The season title")
     var title: String? = null
 
     @Nationalized
-    @Column(length = 255, nullable = true)
-    @Comment("The season title in its original language")
+    @Column(length = 255, nullable = true, comment = "The season title in its original language")
     var originalTitle: String? = null
 
-    @Column(nullable = true)
-    @Comment("The total runtime in minutes")
+    @Column(nullable = true, comment = "The total runtime in minutes")
     var runtime: Long? = null
 
-    @Column(nullable = true)
-    @Comment("Date when this title was released")
+    @Column(nullable = true, comment = "Date when this title was released")
     var releaseDate: LocalDate? = null
 
     @ManyToOne
-    @Comment("The TV show that this season belongs to")
-    @JoinColumn(nullable = true, foreignKey = ForeignKey(name = "fk_season_tv_show_id"))
+    @JoinColumn(
+        nullable = true,
+        foreignKey = ForeignKey(name = "fk_season_tv_show_id"),
+        comment = "The TV show that this season belongs to",
+    )
     var tvShow: TvShow? = null
 
 //    @OneToMany(mappedBy = "season", fetch = FetchType.LAZY)

@@ -31,7 +31,7 @@ class DatabaseExportService(
                 "hibernate.connection.username" to dataSourceProperties.username,
                 "hibernate.connection.password" to dataSourceProperties.password,
                 "hibernate.implicit_naming_strategy" to "org.springframework.boot.hibernate.SpringImplicitNamingStrategy",
-                "hibernate.physical_naming_strategy" to "org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy",
+                "hibernate.physical_naming_strategy" to "org.hibernate.boot.model.naming.PhysicalNamingStrategySnakeCaseImpl",
                 // Only write the DDL to the script; the database already contains the imported data.
                 "jakarta.persistence.schema-generation.database.action" to "none",
                 "jakarta.persistence.schema-generation.scripts.action" to "create",

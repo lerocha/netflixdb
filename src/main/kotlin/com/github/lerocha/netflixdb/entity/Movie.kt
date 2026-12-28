@@ -7,7 +7,6 @@ import jakarta.persistence.FetchType
 import jakarta.persistence.Index
 import jakarta.persistence.OneToMany
 import jakarta.persistence.Table
-import org.hibernate.annotations.Comment
 import org.hibernate.annotations.Nationalized
 import java.time.LocalDate
 import java.util.Locale
@@ -20,29 +19,23 @@ import java.util.Locale
 )
 class Movie : AbstractEntity() {
     @Nationalized
-    @Column(length = 255, nullable = false)
-    @Comment("The movie title")
+    @Column(length = 255, nullable = false, comment = "The movie title")
     var title: String? = null
 
     @Nationalized
-    @Column(length = 255, nullable = true)
-    @Comment("The movie title in its original language")
+    @Column(length = 255, nullable = true, comment = "The movie title in its original language")
     var originalTitle: String? = null
 
-    @Column(nullable = true)
-    @Comment("The total runtime in minutes")
+    @Column(nullable = true, comment = "The total runtime in minutes")
     var runtime: Long? = null
 
-    @Column(nullable = true)
-    @Comment("Date when this title was released")
+    @Column(nullable = true, comment = "Date when this title was released")
     var releaseDate: LocalDate? = null
 
-    @Column(nullable = true)
-    @Comment("A flag that indicates if this title is available outside US")
+    @Column(nullable = true, comment = "A flag that indicates if this title is available outside US")
     var availableGlobally: Boolean? = false
 
-    @Column(length = 10, nullable = true)
-    @Comment("The original language/region of the movie")
+    @Column(length = 10, nullable = true, comment = "The original language/region of the movie")
     var locale: Locale? = null
 
     @OneToMany(mappedBy = "movie", fetch = FetchType.LAZY, cascade = [(CascadeType.ALL)])

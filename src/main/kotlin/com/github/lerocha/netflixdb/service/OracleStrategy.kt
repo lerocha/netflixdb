@@ -1,8 +1,8 @@
 package com.github.lerocha.netflixdb.service
 
 import com.github.lerocha.netflixdb.entity.AbstractEntity
-import org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy
 import org.hibernate.boot.model.naming.PhysicalNamingStrategy
+import org.hibernate.boot.model.naming.PhysicalNamingStrategySnakeCaseImpl
 import org.springframework.stereotype.Component
 import java.time.Instant
 import java.time.LocalDate
@@ -18,7 +18,7 @@ class OracleStrategy : DatabaseStrategy {
             .ofPattern("YYYY-MM-dd HH:mm:ss.SSS")
             .withZone(ZoneOffset.UTC)
 
-    private val physicalNamingStrategy = CamelCaseToUnderscoresNamingStrategy()
+    private val physicalNamingStrategy = PhysicalNamingStrategySnakeCaseImpl()
 
     override fun getPhysicalNamingStrategy(): PhysicalNamingStrategy = physicalNamingStrategy
 

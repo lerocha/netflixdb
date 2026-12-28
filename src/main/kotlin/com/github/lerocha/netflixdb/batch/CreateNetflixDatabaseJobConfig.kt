@@ -141,7 +141,8 @@ class CreateNetflixDatabaseJobConfig(
     @Bean
     fun importEngagementReport20240101Step(): Step =
         StepBuilder(getFunctionName(), jobRepository)
-            .chunk<ReportSheetRow, ReportSheetRow>(100, transactionManager)
+            .chunk<ReportSheetRow, ReportSheetRow>(100)
+            .transactionManager(transactionManager)
             .allowStartIfComplete(true)
             .reader(engagementReportReader(EngagementReport.ENGAGEMENT_REPORT_2024_01_01))
             .processor { item -> item }
@@ -152,7 +153,8 @@ class CreateNetflixDatabaseJobConfig(
     @Bean
     fun importEngagementReport20230701Step(): Step =
         StepBuilder(getFunctionName(), jobRepository)
-            .chunk<ReportSheetRow, ReportSheetRow>(100, transactionManager)
+            .chunk<ReportSheetRow, ReportSheetRow>(100)
+            .transactionManager(transactionManager)
             .allowStartIfComplete(true)
             .reader(engagementReportReader(EngagementReport.ENGAGEMENT_REPORT_2023_07_01))
             .processor { item -> item }
@@ -166,7 +168,8 @@ class CreateNetflixDatabaseJobConfig(
         movieRepository: MovieRepository,
     ): Step =
         StepBuilder(getFunctionName(), jobRepository)
-            .chunk<ReportSheetRow, ReportSheetRow>(100, transactionManager)
+            .chunk<ReportSheetRow, ReportSheetRow>(100)
+            .transactionManager(transactionManager)
             .allowStartIfComplete(true)
             .reader(top10ListReader)
             .processor { item -> item }
@@ -180,7 +183,8 @@ class CreateNetflixDatabaseJobConfig(
         movieRepository: MovieRepository,
     ): Step =
         StepBuilder(getFunctionName(), jobRepository)
-            .chunk<Set<ReportSheetRow>, Movie>(50, transactionManager)
+            .chunk<Set<ReportSheetRow>, Movie>(50)
+            .transactionManager(transactionManager)
             .allowStartIfComplete(true)
             .reader { if (moviesMap.isNotEmpty()) moviesMap.remove(moviesMap.keys.first()) else null }
             .processor(movieProcessor)
@@ -194,7 +198,8 @@ class CreateNetflixDatabaseJobConfig(
         seasonRepository: SeasonRepository,
     ): Step =
         StepBuilder(getFunctionName(), jobRepository)
-            .chunk<Set<ReportSheetRow>, Season>(50, transactionManager)
+            .chunk<Set<ReportSheetRow>, Season>(50)
+            .transactionManager(transactionManager)
             .allowStartIfComplete(true)
             .reader { if (seasonsMap.isNotEmpty()) seasonsMap.remove(seasonsMap.keys.first()) else null }
             .processor(seasonProcessor)
@@ -243,14 +248,15 @@ class CreateNetflixDatabaseJobConfig(
         repository: JpaRepository<T, Long>,
     ): Step =
         StepBuilder("${name}ExportStep", jobRepository)
-            .chunk<T, T>(100, transactionManager)
+            .chunk<T, T>(100)
+            .transactionManager(transactionManager)
             .allowStartIfComplete(true)
             .reader(
                 RepositoryItemReaderBuilder<T>()
                     .name("${name}ExportReader")
                     .repository(repository)
                     .methodName("findAll")
-                    .sorts(mapOf("id" to Sort.Direction.ASC))
+                    .sort(Sort.by(Sort.Direction.ASC, "id"))
                     .pageSize(100)
                     .build(),
             ).processor { entity -> entity }
