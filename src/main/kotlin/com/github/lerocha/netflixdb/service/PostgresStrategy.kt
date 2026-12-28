@@ -14,25 +14,26 @@ import java.util.UUID
 @Component
 class PostgresStrategy : DatabaseStrategy {
     private val instantFormatter =
-        DateTimeFormatter.ofPattern("YYYY-MM-dd HH:mm:ss.SSS")
+        DateTimeFormatter
+            .ofPattern("YYYY-MM-dd HH:mm:ss.SSS")
             .withZone(ZoneOffset.UTC)
 
     private val physicalNamingStrategy = CamelCaseToUnderscoresNamingStrategy()
 
     override fun getPhysicalNamingStrategy(): PhysicalNamingStrategy = physicalNamingStrategy
 
-    override fun <T> getSqlValues(vararg properties: T): String {
-        return listOf(*properties).map { property ->
-            when (property) {
-                is Enum<*> -> "'$property'"
-                is String -> "'${property.replace("'", "''")}'"
-                is Instant -> "'${instantFormatter.format(property)}'"
-                is LocalDate -> "'$property'"
-                is UUID -> "'$property'"
-                is Locale -> "'${property.language}'"
-                is AbstractEntity -> property.id.toString()
-                else -> property ?: "null"
-            }
-        }.joinToString(", ")
-    }
+    override fun <T> getSqlValues(vararg properties: T): String =
+        listOf(*properties)
+            .map { property ->
+                when (property) {
+                    is Enum<*> -> "'$property'"
+                    is String -> "'${property.replace("'", "''")}'"
+                    is Instant -> "'${instantFormatter.format(property)}'"
+                    is LocalDate -> "'$property'"
+                    is UUID -> "'$property'"
+                    is Locale -> "'${property.language}'"
+                    is AbstractEntity -> property.id.toString()
+                    else -> property ?: "null"
+                }
+            }.joinToString(", ")
 }

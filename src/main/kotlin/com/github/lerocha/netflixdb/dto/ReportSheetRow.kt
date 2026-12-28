@@ -29,17 +29,18 @@ data class ReportSheetRow(
 )
 
 fun ReportSheetRow.toMovie() =
-    Movie().apply {
-        this.createdDate = now()
-        this.modifiedDate = now()
-        this.title = this@toMovie.title
-        this.originalTitle = this@toMovie.originalTitle
-        this.runtime = this@toMovie.runtime
-        this.releaseDate = this@toMovie.releaseDate
-        this.availableGlobally = this@toMovie.availableGlobally
-        this.locale = this@toMovie.locale
-        this.viewSummaries.add(this@toMovie.toViewSummary())
-    }.apply { this.viewSummaries.forEach { it.movie = this } }
+    Movie()
+        .apply {
+            this.createdDate = now()
+            this.modifiedDate = now()
+            this.title = this@toMovie.title
+            this.originalTitle = this@toMovie.originalTitle
+            this.runtime = this@toMovie.runtime
+            this.releaseDate = this@toMovie.releaseDate
+            this.availableGlobally = this@toMovie.availableGlobally
+            this.locale = this@toMovie.locale
+            this.viewSummaries.add(this@toMovie.toViewSummary())
+        }.apply { this.viewSummaries.forEach { it.movie = this } }
 
 fun ReportSheetRow.toTvShow() =
     TvShow().apply {
@@ -57,19 +58,20 @@ fun String?.toTvShowTitle() =
     }
 
 fun ReportSheetRow.toSeason() =
-    Season().apply {
-        this.createdDate = now()
-        this.modifiedDate = now()
-        this.seasonNumber =
-            this@toSeason.title?.split(":")?.lastOrNull()?.filter { it.isDigit() }?.let {
-                if (it.isNotBlank()) it.toInt() else null
-            }
-        this.title = this@toSeason.title
-        this.originalTitle = this@toSeason.originalTitle
-        this.runtime = this@toSeason.runtime
-        this.releaseDate = this@toSeason.releaseDate
-        this.viewSummaries.add(this@toSeason.toViewSummary())
-    }.apply { this.viewSummaries.forEach { it.season = this } }
+    Season()
+        .apply {
+            this.createdDate = now()
+            this.modifiedDate = now()
+            this.seasonNumber =
+                this@toSeason.title?.split(":")?.lastOrNull()?.filter { it.isDigit() }?.let {
+                    if (it.isNotBlank()) it.toInt() else null
+                }
+            this.title = this@toSeason.title
+            this.originalTitle = this@toSeason.originalTitle
+            this.runtime = this@toSeason.runtime
+            this.releaseDate = this@toSeason.releaseDate
+            this.viewSummaries.add(this@toSeason.toViewSummary())
+        }.apply { this.viewSummaries.forEach { it.season = this } }
 
 fun ReportSheetRow.toViewSummary() =
     ViewSummary().apply {

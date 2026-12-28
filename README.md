@@ -65,7 +65,7 @@ order by v.view_rank asc;
 * After start-up, the application uses [Spring Batch](https://spring.io/projects/spring-batch) to run a [batch job](src/main/kotlin/com/github/lerocha/netflixdb/batch/ImportNetflixDataJobConfig.kt) to populate the database based on the [Netflix spreadsheet reports](src/main/resources/reports), and then exports the database schema and data to a SQL script.
 
 ### System Requirements
-* JDK 21, for example: [Amazon Corretto 21](https://docs.aws.amazon.com/corretto/latest/corretto-21-ug/downloads-list.html), [Oracle OpenJDK 21](https://www.oracle.com/java/technologies/downloads/#java21), [MS OpenJDK 21](https://learn.microsoft.com/en-us/java/openjdk/download#openjdk-2105-lts--see-previous-releases), etc.
+* JDK 26, for example: [Amazon Corretto 26](https://github.com/corretto/corretto-26/releases), [Eclipse Temurin 26](https://adoptium.net/temurin/releases/?version=26), etc.
 * [Docker Desktop](https://www.docker.com/products/docker-desktop/)
 
 ### Building and generating the SQL Scripts

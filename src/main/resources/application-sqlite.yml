@@ -4,7 +4,7 @@ spring.datasource:
   url: jdbc:sqlite:build/artifacts/netflixdb.sqlite
 
 spring.jpa:
-  database-platform: org.hibernate.community.dialect.SQLiteDialect
+  database-platform: com.github.lerocha.netflixdb.dialect.FixedSQLiteDialect
   properties:
     javax:
       persistence:

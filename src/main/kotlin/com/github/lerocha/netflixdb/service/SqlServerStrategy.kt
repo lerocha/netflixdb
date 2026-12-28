@@ -14,26 +14,27 @@ import java.util.UUID
 @Component
 class SqlServerStrategy : DatabaseStrategy {
     private val instantFormatter =
-        DateTimeFormatter.ofPattern("YYYY-MM-dd HH:mm:ss.SSS")
+        DateTimeFormatter
+            .ofPattern("YYYY-MM-dd HH:mm:ss.SSS")
             .withZone(ZoneOffset.UTC)
 
     private val physicalNamingStrategy = CamelCaseToUnderscoresNamingStrategy()
 
     override fun getPhysicalNamingStrategy(): PhysicalNamingStrategy = physicalNamingStrategy
 
-    override fun <T> getSqlValues(vararg properties: T): String {
-        return listOf(*properties).map { property ->
-            when (property) {
-                is Enum<*> -> "N'$property'"
-                is String -> "N'${property.replace("'", "''")}'"
-                is Instant -> "N'${instantFormatter.format(property)}'"
-                is LocalDate -> "N'$property'"
-                is UUID -> "'$property'"
-                is Locale -> "N'${property.language}'"
-                is AbstractEntity -> property.id.toString()
-                is Boolean -> if (property) "1" else "0"
-                else -> property ?: "null"
-            }
-        }.joinToString(", ")
-    }
+    override fun <T> getSqlValues(vararg properties: T): String =
+        listOf(*properties)
+            .map { property ->
+                when (property) {
+                    is Enum<*> -> "N'$property'"
+                    is String -> "N'${property.replace("'", "''")}'"
+                    is Instant -> "N'${instantFormatter.format(property)}'"
+                    is LocalDate -> "N'$property'"
+                    is UUID -> "'$property'"
+                    is Locale -> "N'${property.language}'"
+                    is AbstractEntity -> property.id.toString()
+                    is Boolean -> if (property) "1" else "0"
+                    else -> property ?: "null"
+                }
+            }.joinToString(", ")
 }

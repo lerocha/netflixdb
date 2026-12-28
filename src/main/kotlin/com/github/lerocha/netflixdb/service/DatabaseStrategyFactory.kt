@@ -9,8 +9,8 @@ class DatabaseStrategyFactory(
     private val postgresStrategy: PostgresStrategy,
     private val sqlServerStrategy: SqlServerStrategy,
 ) {
-    fun getInstance(databaseName: String): DatabaseStrategy {
-        return when (databaseName) {
+    fun getInstance(databaseName: String): DatabaseStrategy =
+        when (databaseName) {
             "oracle" -> oracleStrategy
             "mysql" -> mysqlStrategy
             "postgres" -> postgresStrategy
@@ -18,5 +18,4 @@ class DatabaseStrategyFactory(
             "h2" -> postgresStrategy
             else -> throw IllegalArgumentException("Not supported database $databaseName")
         }
-    }
 }
