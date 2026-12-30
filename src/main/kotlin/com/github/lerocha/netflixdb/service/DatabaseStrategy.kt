@@ -37,8 +37,7 @@ interface DatabaseStrategy {
                     val values = getSqlValues(*getProperties(entity).values.toTypedArray())
                     "($values)"
                 },
-            )
-            .appendLine(";")
+            ).appendLine(";")
             .appendLine()
             .toString()
     }
@@ -49,8 +48,10 @@ interface DatabaseStrategy {
                 .filter { it.name.startsWith("get") }
                 .associate { it.name.lowercase() to it.invoke(entity) }
 
-        return (entity.javaClass.superclass.declaredFields.toList() + entity.javaClass.declaredFields.toList())
-            .filter { !it.annotations.any { a -> ignorePropertyAnnotations.contains(a.annotationClass.java) } }
+        return (
+            entity.javaClass.superclass.declaredFields
+                .toList() + entity.javaClass.declaredFields.toList()
+        ).filter { !it.annotations.any { a -> ignorePropertyAnnotations.contains(a.annotationClass.java) } }
             .filter { values.containsKey("get${it.name.lowercase()}") }
             .associate {
                 val idSuffix = if (it.annotations.any { a -> foreignKeyAnnotations.contains(a.annotationClass.java) }) "Id" else ""

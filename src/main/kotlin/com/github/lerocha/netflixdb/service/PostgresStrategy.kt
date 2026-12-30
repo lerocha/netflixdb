@@ -1,8 +1,8 @@
 package com.github.lerocha.netflixdb.service
 
 import com.github.lerocha.netflixdb.entity.AbstractEntity
-import org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy
 import org.hibernate.boot.model.naming.PhysicalNamingStrategy
+import org.hibernate.boot.model.naming.PhysicalNamingStrategySnakeCaseImpl
 import org.springframework.stereotype.Component
 import java.time.Instant
 import java.time.LocalDate
@@ -14,25 +14,26 @@ import java.util.UUID
 @Component
 class PostgresStrategy : DatabaseStrategy {
     private val instantFormatter =
-        DateTimeFormatter.ofPattern("YYYY-MM-dd HH:mm:ss.SSS")
+        DateTimeFormatter
+            .ofPattern("YYYY-MM-dd HH:mm:ss.SSS")
             .withZone(ZoneOffset.UTC)
 
-    private val physicalNamingStrategy = CamelCaseToUnderscoresNamingStrategy()
+    private val physicalNamingStrategy = PhysicalNamingStrategySnakeCaseImpl()
 
     override fun getPhysicalNamingStrategy(): PhysicalNamingStrategy = physicalNamingStrategy
 
-    override fun <T> getSqlValues(vararg properties: T): String {
-        return listOf(*properties).map { property ->
-            when (property) {
-                is Enum<*> -> "'$property'"
-                is String -> "'${property.replace("'", "''")}'"
-                is Instant -> "'${instantFormatter.format(property)}'"
-                is LocalDate -> "'$property'"
-                is UUID -> "'$property'"
-                is Locale -> "'${property.language}'"
-                is AbstractEntity -> property.id.toString()
-                else -> property ?: "null"
-            }
-        }.joinToString(", ")
-    }
+    override fun <T> getSqlValues(vararg properties: T): String =
+        listOf(*properties)
+            .map { property ->
+                when (property) {
+                    is Enum<*> -> "'$property'"
+                    is String -> "'${property.replace("'", "''")}'"
+                    is Instant -> "'${instantFormatter.format(property)}'"
+                    is LocalDate -> "'$property'"
+                    is UUID -> "'$property'"
+                    is Locale -> "'${property.language}'"
+                    is AbstractEntity -> property.id.toString()
+                    else -> property ?: "null"
+                }
+            }.joinToString(", ")
 }

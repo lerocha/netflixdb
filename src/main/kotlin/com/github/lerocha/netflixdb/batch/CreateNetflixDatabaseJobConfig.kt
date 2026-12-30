@@ -23,22 +23,22 @@ import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import org.springframework.batch.core.BatchStatus
 import org.springframework.batch.core.ExitStatus
-import org.springframework.batch.core.Job
-import org.springframework.batch.core.JobExecution
-import org.springframework.batch.core.JobExecutionListener
-import org.springframework.batch.core.Step
+import org.springframework.batch.core.job.Job
+import org.springframework.batch.core.job.JobExecution
 import org.springframework.batch.core.job.builder.JobBuilder
-import org.springframework.batch.core.launch.support.RunIdIncrementer
+import org.springframework.batch.core.job.parameters.RunIdIncrementer
+import org.springframework.batch.core.listener.JobExecutionListener
 import org.springframework.batch.core.repository.JobRepository
+import org.springframework.batch.core.step.Step
 import org.springframework.batch.core.step.builder.StepBuilder
 import org.springframework.batch.extensions.excel.poi.PoiItemReader
 import org.springframework.batch.extensions.excel.support.rowset.RowSet
-import org.springframework.batch.item.Chunk
-import org.springframework.batch.item.ItemProcessor
-import org.springframework.batch.item.data.builder.RepositoryItemReaderBuilder
-import org.springframework.batch.repeat.RepeatStatus
-import org.springframework.boot.autoconfigure.jdbc.DataSourceProperties
-import org.springframework.boot.autoconfigure.orm.jpa.HibernateProperties
+import org.springframework.batch.infrastructure.item.Chunk
+import org.springframework.batch.infrastructure.item.ItemProcessor
+import org.springframework.batch.infrastructure.item.data.builder.RepositoryItemReaderBuilder
+import org.springframework.batch.infrastructure.repeat.RepeatStatus
+import org.springframework.boot.hibernate.autoconfigure.HibernateProperties
+import org.springframework.boot.jdbc.autoconfigure.DataSourceProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.core.io.ClassPathResource
@@ -98,7 +98,8 @@ class CreateNetflixDatabaseJobConfig(
                 .start(setupStep)
 
         if (hibernateProperties.ddlAuto == "create") {
-            jobBuilder.next(importEngagementReport20240101Step)
+            jobBuilder
+                .next(importEngagementReport20240101Step)
                 .next(importEngagementReport20230701Step)
                 .next(importTop10ListStep)
                 .next(populateMovieTableStep)
@@ -107,7 +108,8 @@ class CreateNetflixDatabaseJobConfig(
         }
 
         if (dataSourceProperties.name != "sqlite") {
-            jobBuilder.next(exportDatabaseSchemaStep)
+            jobBuilder
+                .next(exportDatabaseSchemaStep)
                 .next(exportDataStep("movie", movieRepository))
                 .next(exportDataStep("tvShow", tvShowRepository))
                 .next(exportDataStep("season", seasonRepository))
@@ -124,8 +126,7 @@ class CreateNetflixDatabaseJobConfig(
                         }
                     }
                 },
-            )
-            .build()
+            ).build()
     }
 
     @Bean
@@ -134,12 +135,14 @@ class CreateNetflixDatabaseJobConfig(
             .tasklet({ _, _ ->
                 File(dataSourceProperties.getFilename()).parentFile.mkdirs()
                 RepeatStatus.FINISHED
-            }, transactionManager).build()
+            }, transactionManager)
+            .build()
 
     @Bean
     fun importEngagementReport20240101Step(): Step =
         StepBuilder(getFunctionName(), jobRepository)
-            .chunk<ReportSheetRow, ReportSheetRow>(100, transactionManager)
+            .chunk<ReportSheetRow, ReportSheetRow>(100)
+            .transactionManager(transactionManager)
             .allowStartIfComplete(true)
             .reader(engagementReportReader(EngagementReport.ENGAGEMENT_REPORT_2024_01_01))
             .processor { item -> item }
@@ -150,7 +153,8 @@ class CreateNetflixDatabaseJobConfig(
     @Bean
     fun importEngagementReport20230701Step(): Step =
         StepBuilder(getFunctionName(), jobRepository)
-            .chunk<ReportSheetRow, ReportSheetRow>(100, transactionManager)
+            .chunk<ReportSheetRow, ReportSheetRow>(100)
+            .transactionManager(transactionManager)
             .allowStartIfComplete(true)
             .reader(engagementReportReader(EngagementReport.ENGAGEMENT_REPORT_2023_07_01))
             .processor { item -> item }
@@ -164,7 +168,8 @@ class CreateNetflixDatabaseJobConfig(
         movieRepository: MovieRepository,
     ): Step =
         StepBuilder(getFunctionName(), jobRepository)
-            .chunk<ReportSheetRow, ReportSheetRow>(100, transactionManager)
+            .chunk<ReportSheetRow, ReportSheetRow>(100)
+            .transactionManager(transactionManager)
             .allowStartIfComplete(true)
             .reader(top10ListReader)
             .processor { item -> item }
@@ -178,7 +183,8 @@ class CreateNetflixDatabaseJobConfig(
         movieRepository: MovieRepository,
     ): Step =
         StepBuilder(getFunctionName(), jobRepository)
-            .chunk<Set<ReportSheetRow>, Movie>(50, transactionManager)
+            .chunk<Set<ReportSheetRow>, Movie>(50)
+            .transactionManager(transactionManager)
             .allowStartIfComplete(true)
             .reader { if (moviesMap.isNotEmpty()) moviesMap.remove(moviesMap.keys.first()) else null }
             .processor(movieProcessor)
@@ -192,7 +198,8 @@ class CreateNetflixDatabaseJobConfig(
         seasonRepository: SeasonRepository,
     ): Step =
         StepBuilder(getFunctionName(), jobRepository)
-            .chunk<Set<ReportSheetRow>, Season>(50, transactionManager)
+            .chunk<Set<ReportSheetRow>, Season>(50)
+            .transactionManager(transactionManager)
             .allowStartIfComplete(true)
             .reader { if (seasonsMap.isNotEmpty()) seasonsMap.remove(seasonsMap.keys.first()) else null }
             .processor(seasonProcessor)
@@ -227,7 +234,7 @@ class CreateNetflixDatabaseJobConfig(
             .tasklet({ contribution, _ ->
                 databaseExportService.exportSchema(
                     title = "Netflix database",
-                    databaseName = dataSourceProperties.name,
+                    databaseName = dataSourceProperties.getDatabaseName(),
                     filename = dataSourceProperties.getFilename(),
                     entityClasses,
                 )
@@ -241,23 +248,22 @@ class CreateNetflixDatabaseJobConfig(
         repository: JpaRepository<T, Long>,
     ): Step =
         StepBuilder("${name}ExportStep", jobRepository)
-            .chunk<T, T>(100, transactionManager)
+            .chunk<T, T>(100)
+            .transactionManager(transactionManager)
             .allowStartIfComplete(true)
             .reader(
                 RepositoryItemReaderBuilder<T>()
                     .name("${name}ExportReader")
                     .repository(repository)
                     .methodName("findAll")
-                    .sorts(mapOf("id" to Sort.Direction.ASC))
+                    .sort(Sort.by(Sort.Direction.ASC, "id"))
                     .pageSize(100)
                     .build(),
-            )
-            .processor { entity -> entity }
+            ).processor { entity -> entity }
             .writer { chunk ->
                 File(dataSourceProperties.getFilename())
-                    .appendText(databaseExportService.getInsertStatement(dataSourceProperties.name, chunk.items))
-            }
-            .faultTolerant()
+                    .appendText(databaseExportService.getInsertStatement(dataSourceProperties.getDatabaseName(), chunk.items))
+            }.faultTolerant()
             .build()
 
     @Bean
@@ -300,6 +306,8 @@ class CreateNetflixDatabaseJobConfig(
                     views = rowSet.getInt("Views")
                 }
             }
+            // This reader is not a Spring bean, so it has to be initialized explicitly.
+            afterPropertiesSet()
         }
 
     @Bean
@@ -395,9 +403,9 @@ class CreateNetflixDatabaseJobConfig(
             }
         }
 
-    private fun getFunctionName(): String {
-        return Exception().stackTrace[1].methodName
-    }
+    private fun getFunctionName(): String = Exception().stackTrace[1].methodName
+
+    private fun DataSourceProperties.getDatabaseName(): String = requireNotNull(name) { "spring.datasource.name must be set" }
 
     private fun DataSourceProperties.getFilename(extension: String = "sql"): String = "build/artifacts/netflixdb-${this.name}.$extension"
 }

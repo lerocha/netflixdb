@@ -3,14 +3,12 @@ package com.github.lerocha.netflixdb.service
 import com.github.lerocha.netflixdb.entity.AbstractEntity
 import org.hibernate.boot.MetadataSources
 import org.hibernate.boot.registry.StandardServiceRegistryBuilder
-import org.hibernate.tool.hbm2ddl.SchemaExport
-import org.hibernate.tool.schema.TargetType
+import org.hibernate.tool.schema.spi.SchemaManagementToolCoordinator
 import org.slf4j.LoggerFactory
-import org.springframework.boot.autoconfigure.jdbc.DataSourceProperties
+import org.springframework.boot.jdbc.autoconfigure.DataSourceProperties
 import org.springframework.stereotype.Service
 import java.io.File
 import java.time.OffsetDateTime
-import java.util.EnumSet
 
 @Service
 class DatabaseExportService(
@@ -27,23 +25,32 @@ class DatabaseExportService(
     ) {
         File(filename).parentFile.mkdirs()
         val settings =
-            mutableMapOf<String, Any>(
-                "connection.driver_class" to dataSourceProperties.driverClassName,
+            mapOf<String, Any?>(
+                "hibernate.connection.driver_class" to dataSourceProperties.driverClassName,
                 "hibernate.connection.url" to dataSourceProperties.url,
                 "hibernate.connection.username" to dataSourceProperties.username,
                 "hibernate.connection.password" to dataSourceProperties.password,
-                "hibernate.hbm2ddl.auto" to "create",
-                "show_sql" to "true",
-                "hibernate.implicit_naming_strategy" to "org.springframework.boot.orm.jpa.hibernate.SpringImplicitNamingStrategy",
-                "hibernate.physical_naming_strategy" to "org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy",
-            )
+                "hibernate.implicit_naming_strategy" to "org.springframework.boot.hibernate.SpringImplicitNamingStrategy",
+                "hibernate.physical_naming_strategy" to "org.hibernate.boot.model.naming.PhysicalNamingStrategySnakeCaseImpl",
+                // Only write the DDL to the script; the database already contains the imported data.
+                "jakarta.persistence.schema-generation.database.action" to "none",
+                "jakarta.persistence.schema-generation.scripts.action" to "create",
+                "jakarta.persistence.schema-generation.scripts.create-target" to filename,
+                "hibernate.hbm2ddl.schema-generation.script.append" to true,
+                "hibernate.hbm2ddl.delimiter" to ";",
+                "hibernate.hbm2ddl.halt_on_error" to true,
+                "hibernate.format_sql" to true,
+            ).filterValues { it != null }
+
+        val serviceRegistry =
+            StandardServiceRegistryBuilder()
+                .applySettings(settings)
+                .build()
 
         val metadata =
-            MetadataSources(
-                StandardServiceRegistryBuilder()
-                    .applySettings(settings)
-                    .build(),
-            ).addAnnotatedClasses(*entityClasses.toTypedArray()).buildMetadata()
+            MetadataSources(serviceRegistry)
+                .addAnnotatedClasses(*entityClasses.toTypedArray())
+                .buildMetadata()
 
         File(filename).writeText(
             """
@@ -61,12 +68,7 @@ class DatabaseExportService(
             """.trimIndent(),
         )
 
-        SchemaExport()
-            .setHaltOnError(true)
-            .setFormat(true)
-            .setDelimiter(";")
-            .setOutputFile(filename)
-            .execute(EnumSet.of(TargetType.SCRIPT), SchemaExport.Action.CREATE, metadata)
+        SchemaManagementToolCoordinator.process(metadata, serviceRegistry, settings) {}
 
         File(filename).appendText("\n\n")
         logger.info("Exported schema for $databaseName to $filename")
